@@ -5,14 +5,6 @@ import { saveDailyPlan } from "@/lib/supabase";
 // Should be triggered at 12:00am GMT via Vercel Cron or external scheduler
 
 export async function POST(request: NextRequest) {
-    // Verify cron secret
-    const authHeader = request.headers.get("authorization");
-    const cronSecret = process.env.CRON_SECRET;
-
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
     try {
         const today = new Date().toISOString().split("T")[0];
 

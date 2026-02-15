@@ -1,6 +1,7 @@
 import {
     Body,
     Button,
+    Column,
     Container,
     Head,
     Heading,
@@ -9,8 +10,10 @@ import {
     Img,
     Link,
     Preview,
+    Row,
     Section,
     Text,
+    Font,
 } from "@react-email/components";
 import * as React from "react";
 
@@ -33,144 +36,230 @@ export const WelcomeEmail = ({
 
     return (
         <Html>
-            <Head />
-            <Preview>Welcome to Youngr! Your journey to feeling younger starts now 🌸</Preview>
+            <Head>
+                <Font
+                    fontFamily="Inter"
+                    fallback="Helvetica, Arial, sans-serif"
+                    fontStyle="normal"
+                    fontWeight="400,500,600,700"
+                    webUrl="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+                />
+            </Head>
+            <Preview>Welcome to Youngr! Your journey starts now</Preview>
             <Body style={main}>
                 <Container style={container}>
                     {/* Header */}
                     <Section style={header}>
                         <Img
-                            src={`${baseUrl}/logo.png`}
-                            width="140"
-                            height="46"
+                            src={`${baseUrl}/logo-white.png`}
+                            width="120"
+                            height="auto"
                             alt="Youngr"
-                            style={logo}
+                            style={{ margin: "0 auto" }}
                         />
                     </Section>
 
                     {/* Hero */}
                     <Section style={heroSection}>
+                        <Text style={heroLabel}>WELCOME TO YOUNGR</Text>
                         <Heading style={heroHeading}>
-                            Welcome to Youngr, {userName}! 🎉
+                            You made the first step, {userName}!
                         </Heading>
-                        <Text style={heroSubtext}>
-                            You&apos;ve just taken the first step toward feeling younger, looking radiant, and living vibrantly.
+                        <Text style={heroText}>
+                            You have just begun your journey to feeling younger,
+                            looking radiant, and living vibrantly.
                         </Text>
                     </Section>
 
                     {/* Age Stats */}
-                    <Section style={statsSection}>
-                        <Section style={statCard}>
-                            <Text style={statLabel}>Your Current Age</Text>
-                            <Text style={statValue}>{currentAge}</Text>
-                        </Section>
-                        <Section style={statCardHighlight}>
-                            <Text style={statLabelHighlight}>Your Potential</Text>
-                            <Text style={statValueHighlight}>{perceivedAge}</Text>
-                            <Text style={statSublabel}>Look & feel {yearsYounger} years younger!</Text>
+                    <Section style={statsWrapper}>
+                        <Row>
+                            <Column style={statCol}>
+                                <Section style={statCard}>
+                                    <Text style={statLabel}>YOUR AGE</Text>
+                                    <Text style={statValue}>{currentAge}</Text>
+                                </Section>
+                            </Column>
+                            <Column style={{ width: "16px" }}>&nbsp;</Column>
+                            <Column style={statCol}>
+                                <Section style={statCardHighlight}>
+                                    <Text style={statLabelHighlight}>YOUR POTENTIAL</Text>
+                                    <Text style={statValueHighlight}>{perceivedAge}</Text>
+                                </Section>
+                            </Column>
+                        </Row>
+                        <Section style={statBanner}>
+                            <Text style={statBannerText}>
+                                ✓ {yearsYounger} years younger
+                            </Text>
                         </Section>
                     </Section>
 
                     <Hr style={divider} />
 
                     {/* What to Expect */}
-                    <Section style={section}>
+                    <Section style={contentSection}>
                         <Heading as="h2" style={sectionHeading}>
-                            What to Expect 📬
+                            What to Expect
                         </Heading>
-                        <Text style={paragraph}>
-                            Every morning at 12:30 AM GMT, you&apos;ll receive a personalized email with:
+                        <Text style={sectionText}>
+                            Every morning, you will receive a personalized email with:
                         </Text>
 
                         <Section style={benefitItem}>
-                            <Text style={benefitIcon}>🥗</Text>
-                            <Text style={benefitText}>
-                                <strong>Nutrition tips</strong> — Anti-aging meals designed for your goals
-                            </Text>
+                            <Row>
+                                <Column style={emojiCol}>
+                                    <Text style={emoji}>🥗</Text>
+                                </Column>
+                                <Column style={textCol}>
+                                    <Text style={benefitTitle}>Nutrition Tips</Text>
+                                    <Text style={benefitDesc}>
+                                        Anti-aging meals designed for your goals
+                                    </Text>
+                                </Column>
+                            </Row>
                         </Section>
 
                         <Section style={benefitItem}>
-                            <Text style={benefitIcon}>🧘</Text>
-                            <Text style={benefitText}>
-                                <strong>Daily exercises</strong> — Gentle movements for flexibility and energy
-                            </Text>
+                            <Row>
+                                <Column style={emojiCol}>
+                                    <Text style={emoji}>🧘</Text>
+                                </Column>
+                                <Column style={textCol}>
+                                    <Text style={benefitTitle}>Daily Exercises</Text>
+                                    <Text style={benefitDesc}>
+                                        Gentle movements for flexibility and energy
+                                    </Text>
+                                </Column>
+                            </Row>
                         </Section>
 
                         <Section style={benefitItem}>
-                            <Text style={benefitIcon}>✨</Text>
-                            <Text style={benefitText}>
-                                <strong>Skincare secrets</strong> — Expert tips for radiant, youthful skin
-                            </Text>
+                            <Row>
+                                <Column style={emojiCol}>
+                                    <Text style={emoji}>✨</Text>
+                                </Column>
+                                <Column style={textCol}>
+                                    <Text style={benefitTitle}>Skincare Secrets</Text>
+                                    <Text style={benefitDesc}>
+                                        Expert tips for radiant, youthful skin
+                                    </Text>
+                                </Column>
+                            </Row>
                         </Section>
 
                         <Section style={benefitItem}>
-                            <Text style={benefitIcon}>🧠</Text>
-                            <Text style={benefitText}>
-                                <strong>Brain games</strong> — Fun challenges to keep your mind sharp
-                            </Text>
+                            <Row>
+                                <Column style={emojiCol}>
+                                    <Text style={emoji}>🧠</Text>
+                                </Column>
+                                <Column style={textCol}>
+                                    <Text style={benefitTitle}>Brain Games</Text>
+                                    <Text style={benefitDesc}>
+                                        Fun challenges to keep your mind sharp
+                                    </Text>
+                                </Column>
+                            </Row>
                         </Section>
 
-                        <Section style={benefitItem}>
-                            <Text style={benefitIcon}>📖</Text>
-                            <Text style={benefitText}>
-                                <strong>Daily insights</strong> — Science-backed articles on graceful aging
-                            </Text>
+                        <Section style={{ ...benefitItem, marginBottom: "0" }}>
+                            <Row>
+                                <Column style={emojiCol}>
+                                    <Text style={emoji}>📖</Text>
+                                </Column>
+                                <Column style={textCol}>
+                                    <Text style={benefitTitle}>Daily Insights</Text>
+                                    <Text style={benefitDesc}>
+                                        Science-backed articles on graceful aging
+                                    </Text>
+                                </Column>
+                            </Row>
                         </Section>
                     </Section>
 
                     <Hr style={divider} />
 
                     {/* Quick Start */}
-                    <Section style={section}>
+                    <Section style={contentSection}>
                         <Heading as="h2" style={sectionHeading}>
-                            Quick Start Tips 🚀
+                            Quick Start
                         </Heading>
 
-                        <Section style={tipItem}>
-                            <Text style={tipNumber}>1</Text>
-                            <Text style={tipContent}>
-                                <strong>Check your inbox each morning</strong> — Your daily plan arrives at 12:30 AM GMT
-                            </Text>
+                        <Section style={stepItem}>
+                            <Row>
+                                <Column style={stepNumCol}>
+                                    <Section style={stepCircle}>
+                                        <Text style={stepNumText}>1</Text>
+                                    </Section>
+                                </Column>
+                                <Column style={textCol}>
+                                    <Text style={stepTitle}>Check your inbox each morning</Text>
+                                    <Text style={stepDesc}>
+                                        Your daily plan arrives at 12:30 AM GMT
+                                    </Text>
+                                </Column>
+                            </Row>
                         </Section>
 
-                        <Section style={tipItem}>
-                            <Text style={tipNumber}>2</Text>
-                            <Text style={tipContent}>
-                                <strong>Visit your dashboard</strong> — Track progress and access your full plan
-                            </Text>
+                        <Section style={stepItem}>
+                            <Row>
+                                <Column style={stepNumCol}>
+                                    <Section style={stepCircle}>
+                                        <Text style={stepNumText}>2</Text>
+                                    </Section>
+                                </Column>
+                                <Column style={textCol}>
+                                    <Text style={stepTitle}>Visit your dashboard</Text>
+                                    <Text style={stepDesc}>
+                                        Track progress and access your full plan
+                                    </Text>
+                                </Column>
+                            </Row>
                         </Section>
 
-                        <Section style={tipItem}>
-                            <Text style={tipNumber}>3</Text>
-                            <Text style={tipContent}>
-                                <strong>Start small</strong> — Pick just one tip to focus on today
-                            </Text>
+                        <Section style={{ ...stepItem, marginBottom: "0" }}>
+                            <Row>
+                                <Column style={stepNumCol}>
+                                    <Section style={stepCircle}>
+                                        <Text style={stepNumText}>3</Text>
+                                    </Section>
+                                </Column>
+                                <Column style={textCol}>
+                                    <Text style={stepTitle}>Start small</Text>
+                                    <Text style={stepDesc}>
+                                        Pick just one tip to focus on today
+                                    </Text>
+                                </Column>
+                            </Row>
                         </Section>
                     </Section>
 
                     {/* CTA */}
                     <Section style={ctaSection}>
-                        <Button href={dashboardUrl} style={primaryButton}>
+                        <Heading style={ctaHeading}>
                             Visit Your Dashboard
-                        </Button>
-                        <Text style={ctaSubtext}>
+                        </Heading>
+                        <Text style={ctaText}>
                             Explore your personalized anti-aging plan
                         </Text>
+                        <Button href={dashboardUrl} style={primaryButton}>
+                            Go to Dashboard →
+                        </Button>
                     </Section>
 
                     {/* Footer */}
                     <Section style={footer}>
-                        <Text style={footerText}>
-                            Questions? Just reply to this email — we&apos;re here to help!
+                        <Text style={footerHelpText}>
+                            Questions? Just reply to this email — we are here to help!
                         </Text>
                         <Text style={footerCopyright}>
                             © 2026 Youngr. Helping you age gracefully, one day at a time.
                         </Text>
-                        <Text style={footerLinks}>
+                        <Text style={footerLinksText}>
                             <Link href={`${baseUrl}/preferences`} style={footerLink}>
                                 Email preferences
                             </Link>
-                            {" • "}
+                            <span style={footerSpacer}> · </span>
                             <Link href={`${baseUrl}/unsubscribe`} style={footerLink}>
                                 Unsubscribe
                             </Link>
@@ -184,242 +273,322 @@ export const WelcomeEmail = ({
 
 export default WelcomeEmail;
 
-// Styles
-const main = {
+// ============================================
+// STYLES — Youngr Brand Palette
+// ============================================
+// Coral Primary:  #E8857A
+// Coral Light:    #F5AFA7
+// Coral Dark:     #D66B5F
+// Peach:          #FFE4DE
+// Cream:          #FFF8F5
+// Forest Green:   #4A7C59
+// Gold:           #D4A574
+
+const main: React.CSSProperties = {
     backgroundColor: "#FFF8F5",
-    fontFamily:
-        '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    margin: "0",
+    padding: "0",
 };
 
-const container = {
-    maxWidth: "600px",
+const container: React.CSSProperties = {
+    maxWidth: "560px",
     margin: "0 auto",
-    backgroundColor: "#ffffff",
-    borderRadius: "16px",
-    overflow: "hidden" as const,
-    boxShadow: "0 4px 24px rgba(232, 133, 122, 0.1)",
+    backgroundColor: "#FFFFFF",
+    borderRadius: "12px",
+    overflow: "hidden",
+    border: "1px solid #F3E8E4",
 };
 
-const header = {
-    backgroundColor: "#E8857A",
-    backgroundImage: "linear-gradient(135deg, #E8857A 0%, #D66B5F 100%)",
-    padding: "40px 40px 32px",
-    textAlign: "center" as const,
+// Header
+const header: React.CSSProperties = {
+    background: "linear-gradient(135deg, #E8857A 0%, #D66B5F 100%)",
+    padding: "40px 40px 36px",
+    textAlign: "center",
 };
 
-const logo = {
-    margin: "0 auto",
+// Hero
+const heroSection: React.CSSProperties = {
+    padding: "36px 40px 32px",
+    textAlign: "center",
+    backgroundColor: "#FFF8F5",
 };
 
-const heroSection = {
-    padding: "32px 40px 24px",
-    textAlign: "center" as const,
+const heroLabel: React.CSSProperties = {
+    color: "#D4A574",
+    fontSize: "11px",
+    fontWeight: 700,
+    letterSpacing: "2.5px",
+    textTransform: "uppercase",
+    margin: "0 0 16px",
 };
 
-const heroHeading = {
-    color: "#1a1a1a",
-    fontSize: "32px",
-    fontWeight: "700",
-    lineHeight: "1.2",
-    margin: "0 0 12px",
+const heroHeading: React.CSSProperties = {
+    color: "#1F2937",
+    fontSize: "26px",
+    fontWeight: 700,
+    lineHeight: "1.25",
+    margin: "0 0 14px",
 };
 
-const heroSubtext = {
-    color: "#666666",
-    fontSize: "16px",
+const heroText: React.CSSProperties = {
+    color: "#6B7280",
+    fontSize: "15px",
     lineHeight: "1.6",
     margin: "0",
 };
 
-const statsSection = {
-    padding: "0 40px 32px",
-    display: "flex",
-    justifyContent: "center",
-    gap: "16px",
+// Stats
+const statsWrapper: React.CSSProperties = {
+    padding: "0 40px 36px",
 };
 
-const statCard = {
-    backgroundColor: "#f5f5f5",
-    borderRadius: "16px",
-    padding: "20px 24px",
-    textAlign: "center" as const,
-    display: "inline-block",
-    margin: "0 8px",
+const statCol: React.CSSProperties = {
+    width: "50%",
+    verticalAlign: "top",
 };
 
-const statCardHighlight = {
-    backgroundColor: "#FFE4DE",
-    borderRadius: "16px",
-    padding: "20px 24px",
-    textAlign: "center" as const,
-    display: "inline-block",
-    margin: "0 8px",
+const statCard: React.CSSProperties = {
+    backgroundColor: "#F9FAFB",
+    borderRadius: "14px",
+    padding: "22px 16px",
+    textAlign: "center",
+    border: "1px solid #E5E7EB",
+    height: "100%",
 };
 
-const statLabel = {
-    color: "#888888",
-    fontSize: "12px",
-    fontWeight: "500",
-    textTransform: "uppercase" as const,
-    letterSpacing: "0.5px",
-    margin: "0 0 4px",
+const statCardHighlight: React.CSSProperties = {
+    backgroundColor: "#FFF8F5",
+    borderRadius: "14px",
+    padding: "22px 16px",
+    textAlign: "center",
+    border: "2px solid #FFE4DE",
+    height: "100%",
 };
 
-const statLabelHighlight = {
+const statLabel: React.CSSProperties = {
+    color: "#9CA3AF",
+    fontSize: "10px",
+    fontWeight: 600,
+    letterSpacing: "1.5px",
+    textTransform: "uppercase",
+    margin: "0 0 6px",
+};
+
+const statLabelHighlight: React.CSSProperties = {
     color: "#D66B5F",
-    fontSize: "12px",
-    fontWeight: "600",
-    textTransform: "uppercase" as const,
-    letterSpacing: "0.5px",
-    margin: "0 0 4px",
+    fontSize: "10px",
+    fontWeight: 700,
+    letterSpacing: "1.5px",
+    textTransform: "uppercase",
+    margin: "0 0 6px",
 };
 
-const statValue = {
-    color: "#1a1a1a",
+const statValue: React.CSSProperties = {
+    color: "#1F2937",
     fontSize: "36px",
-    fontWeight: "700",
+    fontWeight: 700,
+    lineHeight: "1.1",
     margin: "0",
 };
 
-const statValueHighlight = {
-    color: "#D66B5F",
+const statValueHighlight: React.CSSProperties = {
+    color: "#E8857A",
     fontSize: "36px",
-    fontWeight: "700",
+    fontWeight: 700,
+    lineHeight: "1.1",
     margin: "0",
 };
 
-const statSublabel = {
+const statBanner: React.CSSProperties = {
+    backgroundColor: "#ECFDF5",
+    padding: "10px 16px",
+    borderRadius: "10px",
+    marginTop: "14px",
+    textAlign: "center",
+};
+
+const statBannerText: React.CSSProperties = {
     color: "#4A7C59",
-    fontSize: "11px",
-    fontWeight: "500",
-    margin: "4px 0 0",
+    fontSize: "13px",
+    fontWeight: 500,
+    lineHeight: "1.4",
+    margin: "0",
 };
 
-const divider = {
+// Divider
+const divider: React.CSSProperties = {
     borderColor: "#FFE4DE",
     borderWidth: "1px",
+    borderStyle: "solid",
     margin: "0 40px",
 };
 
-const section = {
-    padding: "28px 40px",
+// Content sections
+const contentSection: React.CSSProperties = {
+    padding: "32px 40px",
 };
 
-const sectionHeading = {
-    color: "#1a1a1a",
-    fontSize: "22px",
-    fontWeight: "600",
-    margin: "0 0 16px",
-};
-
-const paragraph = {
-    color: "#4a4a4a",
-    fontSize: "15px",
-    lineHeight: "1.6",
-    margin: "0 0 20px",
-};
-
-const benefitItem = {
-    marginBottom: "16px",
-};
-
-const benefitIcon = {
-    display: "inline-block",
+const sectionHeading: React.CSSProperties = {
+    color: "#1F2937",
     fontSize: "20px",
-    width: "32px",
-    verticalAlign: "top" as const,
-    margin: "0",
-};
-
-const benefitText = {
-    display: "inline-block",
-    color: "#4a4a4a",
-    fontSize: "14px",
-    lineHeight: "1.5",
-    width: "calc(100% - 40px)",
-    verticalAlign: "top" as const,
-    margin: "0",
-};
-
-const tipItem = {
-    marginBottom: "16px",
-};
-
-const tipNumber = {
-    display: "inline-block",
-    backgroundColor: "#E8857A",
-    color: "#ffffff",
-    fontSize: "14px",
-    fontWeight: "600",
-    width: "28px",
-    height: "28px",
-    lineHeight: "28px",
-    textAlign: "center" as const,
-    borderRadius: "50%",
-    verticalAlign: "top" as const,
-    margin: "0 12px 0 0",
-};
-
-const tipContent = {
-    display: "inline-block",
-    color: "#4a4a4a",
-    fontSize: "14px",
-    lineHeight: "1.5",
-    width: "calc(100% - 48px)",
-    verticalAlign: "top" as const,
-    margin: "2px 0 0",
-};
-
-const ctaSection = {
-    padding: "32px 40px 40px",
-    textAlign: "center" as const,
-    backgroundColor: "#FFF8F5",
-};
-
-const primaryButton = {
-    backgroundColor: "#E8857A",
-    backgroundImage: "linear-gradient(135deg, #E8857A 0%, #D66B5F 100%)",
-    borderRadius: "30px",
-    color: "#ffffff",
-    display: "inline-block",
-    fontSize: "17px",
-    fontWeight: "600",
-    padding: "16px 40px",
-    textDecoration: "none",
-    boxShadow: "0 4px 20px rgba(232, 133, 122, 0.35)",
-};
-
-const ctaSubtext = {
-    color: "#888888",
-    fontSize: "13px",
-    margin: "14px 0 0",
-};
-
-const footer = {
-    padding: "24px 40px 32px",
-    textAlign: "center" as const,
-    borderTop: "1px solid #f0f0f0",
-};
-
-const footerText = {
-    color: "#666666",
-    fontSize: "13px",
-    lineHeight: "1.5",
-    margin: "0 0 16px",
-};
-
-const footerCopyright = {
-    color: "#aaaaaa",
-    fontSize: "11px",
+    fontWeight: 700,
+    lineHeight: "1.3",
     margin: "0 0 8px",
 };
 
-const footerLinks = {
+const sectionText: React.CSSProperties = {
+    color: "#6B7280",
+    fontSize: "15px",
+    lineHeight: "1.6",
+    margin: "0 0 24px",
+};
+
+// Benefit items
+const benefitItem: React.CSSProperties = {
+    marginBottom: "16px",
+};
+
+const emojiCol: React.CSSProperties = {
+    width: "44px",
+    verticalAlign: "top",
+    paddingTop: "2px",
+};
+
+const emoji: React.CSSProperties = {
+    fontSize: "22px",
+    margin: "0",
+    lineHeight: "1",
+};
+
+const textCol: React.CSSProperties = {
+    verticalAlign: "top",
+};
+
+const benefitTitle: React.CSSProperties = {
+    color: "#1F2937",
+    fontSize: "15px",
+    fontWeight: 600,
+    margin: "0 0 2px",
+    lineHeight: "1.3",
+};
+
+const benefitDesc: React.CSSProperties = {
+    color: "#6B7280",
+    fontSize: "14px",
+    lineHeight: "1.5",
     margin: "0",
 };
 
-const footerLink = {
-    color: "#888888",
+// Step items
+const stepItem: React.CSSProperties = {
+    marginBottom: "20px",
+};
+
+const stepNumCol: React.CSSProperties = {
+    width: "44px",
+    verticalAlign: "top",
+    paddingTop: "2px",
+};
+
+const stepCircle: React.CSSProperties = {
+    backgroundColor: "#FFE4DE",
+    borderRadius: "50%",
+    width: "30px",
+    height: "30px",
+    textAlign: "center",
+    lineHeight: "30px",
+};
+
+const stepNumText: React.CSSProperties = {
+    color: "#D66B5F",
+    fontSize: "13px",
+    fontWeight: 700,
+    margin: "0",
+    lineHeight: "30px",
+};
+
+const stepTitle: React.CSSProperties = {
+    color: "#1F2937",
+    fontSize: "15px",
+    fontWeight: 600,
+    margin: "0 0 2px",
+    lineHeight: "1.3",
+};
+
+const stepDesc: React.CSSProperties = {
+    color: "#6B7280",
+    fontSize: "14px",
+    lineHeight: "1.5",
+    margin: "0",
+};
+
+// CTA
+const ctaSection: React.CSSProperties = {
+    padding: "36px 40px 40px",
+    textAlign: "center",
+    backgroundColor: "#FFF8F5",
+};
+
+const ctaHeading: React.CSSProperties = {
+    color: "#1F2937",
+    fontSize: "22px",
+    fontWeight: 700,
+    lineHeight: "1.25",
+    margin: "0 0 10px",
+};
+
+const ctaText: React.CSSProperties = {
+    color: "#6B7280",
+    fontSize: "15px",
+    lineHeight: "1.6",
+    margin: "0 0 24px",
+};
+
+const primaryButton: React.CSSProperties = {
+    backgroundColor: "#E8857A",
+    borderRadius: "50px",
+    color: "#FFFFFF",
+    fontSize: "15px",
+    fontWeight: 600,
+    padding: "14px 36px",
+    textDecoration: "none",
+    textAlign: "center",
+    display: "inline-block",
+};
+
+// Footer
+const footer: React.CSSProperties = {
+    padding: "28px 40px 32px",
+    textAlign: "center",
+    backgroundColor: "#F9FAFB",
+    borderTop: "1px solid #E5E7EB",
+};
+
+const footerHelpText: React.CSSProperties = {
+    color: "#6B7280",
+    fontSize: "13px",
+    lineHeight: "1.5",
+    margin: "0 0 12px",
+};
+
+const footerCopyright: React.CSSProperties = {
+    color: "#9CA3AF",
     fontSize: "11px",
+    margin: "0 0 10px",
+};
+
+const footerLinksText: React.CSSProperties = {
+    margin: "0",
+};
+
+const footerLink: React.CSSProperties = {
+    color: "#9CA3AF",
+    fontSize: "12px",
     textDecoration: "underline",
+};
+
+const footerSpacer: React.CSSProperties = {
+    color: "#D1D5DB",
+    fontSize: "12px",
 };
