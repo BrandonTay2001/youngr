@@ -49,6 +49,10 @@ Two cron jobs are configured in `vercel.json`:
 
 Both endpoints require `Authorization: Bearer CRON_SECRET` header.
 
+### Content Deduplication
+
+Before generating new content, the `generate-content` cron job queries the last 7 days of articles, meals, exercises, skincare tips, and supplement tips from Supabase via `getRecentContentHistory()`. This history is injected into each AI prompt as an exclusion list (e.g., "Do NOT write about these recent topics: ...") to prevent repetitive content across consecutive days.
+
 ### Email Delivery
 
 **Daily emails** use the Resend **Broadcast API** for efficient segment-based sending:

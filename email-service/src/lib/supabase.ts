@@ -442,6 +442,126 @@ export async function getUserByEmail(email: string): Promise<User | null> {
     return data;
 }
 
+/** Recent content history used to prevent repetitive AI-generated content */
+export interface ContentHistory {
+    articleTitles: string[];
+    skincareTips: string[];
+    supplementTips: string[];
+    mealNames: { breakfast: string[]; lunch: string[]; dinner: string[] };
+    exerciseNames: {
+        morning_stretch: string[];
+        core_strength: string[];
+        evening_relaxation: string[];
+        face_yoga: string[];
+    };
+}
+
+/**
+ * Fetch recent content history from Supabase to avoid repeating themes.
+ * Queries the last `days` days of daily plans, articles, meals, and exercises.
+ */
+export async function getRecentContentHistory(
+    days: number = 7,
+    segment: string = "General"
+): Promise<ContentHistory> {
+    const empty: ContentHistory = {
+        articleTitles: [],
+        skincareTips: [],
+        supplementTips: [],
+        mealNames: { breakfast: [], lunch: [], dinner: [] },
+        exerciseNames: {
+            morning_stretch: [],
+            core_strength: [],
+            evening_relaxation: [],
+            face_yoga: [],
+        },
+    };
+
+    const client = getSupabase();
+    if (!client) {
+        console.log("[DRY RUN] Supabase not configured, returning empty content history");
+        return empty;
+    }
+
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    const cutoffDate = cutoff.toISOString().split("T")[0];
+
+    try {
+        // Fetch recent daily plans (for skincare/supplement tips and article IDs)
+        const [plansResult, articlesResult, mealsResult, exercisesResult] = await Promise.all([
+            client
+                .from("daily_plans")
+                .select("skincare_tip, supplement_tip")
+                .eq("segment", segment)
+                .gte("date", cutoffDate)
+                .order("date", { ascending: false }),
+            client
+                .from("articles")
+                .select("title")
+                .eq("segment", segment)
+                .gte("published_at", cutoff.toISOString())
+                .order("published_at", { ascending: false }),
+            client
+                .from("meals")
+                .select("name, meal_type")
+                .eq("segment", segment)
+                .gte("created_at", cutoff.toISOString())
+                .order("created_at", { ascending: false }),
+            client
+                .from("exercises")
+                .select("name, category")
+                .eq("segment", segment)
+                .gte("created_at", cutoff.toISOString())
+                .order("created_at", { ascending: false }),
+        ]);
+
+        const history: ContentHistory = { ...empty };
+
+        if (plansResult.data) {
+            history.skincareTips = plansResult.data
+                .map((p) => p.skincare_tip)
+                .filter((t): t is string => !!t);
+            history.supplementTips = plansResult.data
+                .map((p) => p.supplement_tip)
+                .filter((t): t is string => !!t);
+        }
+
+        if (articlesResult.data) {
+            history.articleTitles = articlesResult.data.map((a) => a.title);
+        }
+
+        if (mealsResult.data) {
+            for (const m of mealsResult.data) {
+                const type = m.meal_type as "breakfast" | "lunch" | "dinner";
+                if (history.mealNames[type]) {
+                    history.mealNames[type].push(m.name);
+                }
+            }
+        }
+
+        if (exercisesResult.data) {
+            for (const e of exercisesResult.data) {
+                const cat = e.category as keyof ContentHistory["exerciseNames"];
+                if (history.exerciseNames[cat]) {
+                    history.exerciseNames[cat].push(e.name);
+                }
+            }
+        }
+
+        console.log(
+            `[Content History] Fetched ${history.articleTitles.length} articles, ` +
+            `${history.skincareTips.length} skincare tips, ` +
+            `${history.supplementTips.length} supplement tips from last ${days} days`
+        );
+
+        return history;
+    } catch (error) {
+        console.error("Error fetching content history:", error);
+        return empty;
+    }
+}
+
 // Mock data for development/testing
 function getMockSubscribers(): User[] {
     return [

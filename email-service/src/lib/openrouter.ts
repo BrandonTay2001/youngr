@@ -1,4 +1,7 @@
 import OpenAI from "openai";
+import { zodTextFormat } from "openai/helpers/zod";
+import { z } from "zod";
+import type { ContentHistory } from "./supabase";
 
 // Lazy-initialized OpenAI client (pointing at OpenRouter)
 let openrouterClient: OpenAI | null = null;
@@ -19,24 +22,29 @@ function getOpenRouter(): OpenAI | null {
     return openrouterClient;
 }
 
-// Content generation types
-export interface GeneratedMeal {
-    name: string;
-    ingredients: string[];
-    benefit: string;
-}
+// Zod schemas for structured responses
+const MealSchema = z.object({
+    name: z.string(),
+    ingredients: z.array(z.string()),
+    benefit: z.string(),
+});
 
-export interface GeneratedExercise {
-    name: string;
-    description: string;
-    duration: string;
-}
+const ExerciseSchema = z.object({
+    name: z.string(),
+    description: z.string(),
+    duration: z.string(),
+});
 
-export interface GeneratedArticle {
-    title: string;
-    summary: string;
-    content: string;
-}
+const ArticleSchema = z.object({
+    title: z.string(),
+    summary: z.string(),
+    content: z.string(),
+});
+
+// Content generation types (inferred from Zod schemas)
+export type GeneratedMeal = z.infer<typeof MealSchema>;
+export type GeneratedExercise = z.infer<typeof ExerciseSchema>;
+export type GeneratedArticle = z.infer<typeof ArticleSchema>;
 
 export interface GeneratedDailyContent {
     breakfast: GeneratedMeal;
@@ -52,7 +60,8 @@ export interface GeneratedDailyContent {
  * Generate a single meal idea using OpenRouter
  */
 export async function generateMeal(
-    type: "breakfast" | "lunch" | "dinner"
+    type: "breakfast" | "lunch" | "dinner",
+    recentHistory?: ContentHistory
 ): Promise<GeneratedMeal | null> {
     const client = getOpenRouter();
 
@@ -62,9 +71,9 @@ export async function generateMeal(
     }
 
     try {
-        const completion = await client.chat.completions.create({
+        const response = await client.responses.parse({
             model: "deepseek/deepseek-v3.2",
-            messages: [
+            input: [
                 {
                     role: "system",
                     content: `You are a nutrition expert for middle-aged women focused on anti-aging and wellness.
@@ -76,34 +85,16 @@ Generate healthy, anti-aging meal ideas that are delicious and easy to prepare.`
 The meal should be:
 - Rich in antioxidants, omega-3s, or collagen-boosting nutrients
 - Easy to prepare (under 30 minutes)
-- Delicious and satisfying`,
+- Delicious and satisfying
+${recentHistory?.mealNames[type]?.length ? `\nIMPORTANT: Do NOT suggest any of these recent ${type} meals (pick something different):\n- ${recentHistory.mealNames[type].join("\n- ")}` : ""}`,
                 },
             ],
-            response_format: {
-                type: "json_schema",
-                json_schema: {
-                    name: "meal_response",
-                    strict: true,
-                    schema: {
-                        type: "object",
-                        properties: {
-                            name: { type: "string" },
-                            ingredients: {
-                                type: "array",
-                                items: { type: "string" },
-                            },
-                            benefit: { type: "string" },
-                        },
-                        required: ["name", "ingredients", "benefit"],
-                        additionalProperties: false,
-                    },
-                },
+            text: {
+                format: zodTextFormat(MealSchema, "meal_response"),
             },
         });
 
-        const text = completion.choices[0].message.content || "";
-        const parsed = JSON.parse(text);
-        return parsed;
+        return response.output_parsed;
     } catch (error) {
         console.error(`Error generating ${type} meal:`, error);
         return getMockMeal(type);
@@ -124,7 +115,8 @@ export interface ExerciseWithCategory extends GeneratedExercise {
  * Generate a single exercise using OpenRouter
  */
 export async function generateExercise(
-    category: ExerciseCategory
+    category: ExerciseCategory,
+    recentHistory?: ContentHistory
 ): Promise<GeneratedExercise | null> {
     const client = getOpenRouter();
 
@@ -145,9 +137,9 @@ export async function generateExercise(
     };
 
     try {
-        const completion = await client.chat.completions.create({
+        const response = await client.responses.parse({
             model: "deepseek/deepseek-v3.2",
-            messages: [
+            input: [
                 {
                     role: "system",
                     content: `You are a fitness expert for middle-aged women. Create gentle, effective exercises that are low-impact and suitable for all fitness levels.`,
@@ -156,31 +148,16 @@ export async function generateExercise(
                     role: "user",
                     content: `Generate one ${category} exercise for a middle-aged woman's daily wellness routine.
 
-Focus on: ${categoryInstructions[category]}`,
+Focus on: ${categoryInstructions[category]}
+${recentHistory?.exerciseNames[category]?.length ? `\nIMPORTANT: Do NOT repeat any of these recent exercises (pick something different):\n- ${recentHistory.exerciseNames[category].join("\n- ")}` : ""}`,
                 },
             ],
-            response_format: {
-                type: "json_schema",
-                json_schema: {
-                    name: "exercise_response",
-                    strict: true,
-                    schema: {
-                        type: "object",
-                        properties: {
-                            name: { type: "string" },
-                            description: { type: "string" },
-                            duration: { type: "string" },
-                        },
-                        required: ["name", "description", "duration"],
-                        additionalProperties: false,
-                    },
-                },
+            text: {
+                format: zodTextFormat(ExerciseSchema, "exercise_response"),
             },
         });
 
-        const text = completion.choices[0].message.content || "";
-        const parsed = JSON.parse(text);
-        return parsed;
+        return response.output_parsed;
     } catch (error) {
         console.error(`Error generating ${category} exercise:`, error);
         return getMockExercise(category);
@@ -190,7 +167,7 @@ Focus on: ${categoryInstructions[category]}`,
 /**
  * Generate skincare tip using OpenRouter
  */
-export async function generateSkincareTip(): Promise<string | null> {
+export async function generateSkincareTip(recentHistory?: ContentHistory): Promise<string | null> {
     const client = getOpenRouter();
 
     if (!client) {
@@ -213,7 +190,8 @@ Focus on anti-aging, prevention, and maintaining healthy, glowing skin.`,
 - Practical and actionable
 - One sentence only
 - Science-backed
-- Focused on anti-aging or prevention`,
+- Focused on anti-aging or prevention
+${recentHistory?.skincareTips?.length ? `\nIMPORTANT: Do NOT repeat any of these recent skincare tips (cover a different topic):\n- ${recentHistory.skincareTips.join("\n- ")}` : ""}`,
                 },
             ],
         });
@@ -228,7 +206,7 @@ Focus on anti-aging, prevention, and maintaining healthy, glowing skin.`,
 /**
  * Generate supplement tip using OpenRouter
  */
-export async function generateSupplementTip(): Promise<string | null> {
+export async function generateSupplementTip(recentHistory?: ContentHistory): Promise<string | null> {
     const client = getOpenRouter();
 
     if (!client) {
@@ -251,7 +229,8 @@ Focus on safety, efficacy, and anti-aging benefits. Always suggest consulting he
 - Practical and actionable
 - One sentence only
 - Science-backed
-- Include timing advice (e.g., "take with breakfast")`,
+- Include timing advice (e.g., "take with breakfast")
+${recentHistory?.supplementTips?.length ? `\nIMPORTANT: Do NOT repeat any of these recent supplement tips (cover a different topic):\n- ${recentHistory.supplementTips.join("\n- ")}` : ""}`,
                 },
             ],
         });
@@ -266,7 +245,7 @@ Focus on safety, efficacy, and anti-aging benefits. Always suggest consulting he
 /**
  * Generate daily article using OpenRouter
  */
-export async function generateArticle(): Promise<GeneratedArticle | null> {
+export async function generateArticle(recentHistory?: ContentHistory): Promise<GeneratedArticle | null> {
     const client = getOpenRouter();
 
     if (!client) {
@@ -275,9 +254,9 @@ export async function generateArticle(): Promise<GeneratedArticle | null> {
     }
 
     try {
-        const completion = await client.chat.completions.create({
+        const response = await client.responses.parse({
             model: "deepseek/deepseek-v3.2",
-            messages: [
+            input: [
                 {
                     role: "system",
                     content: `You are a wellness writer for middle-aged women. Create engaging, informative full articles about anti-aging, health, and wellness.
@@ -298,31 +277,16 @@ Choose from these topics or similar:
 - Exercise for longevity
 - Skincare ingredients that work
 - Brain health and cognitive function
-- Gut health and skin`,
+- Gut health
+${recentHistory?.articleTitles?.length ? `\nIMPORTANT: Do NOT write about any of these recently covered topics (pick a completely different theme):\n- ${recentHistory.articleTitles.join("\n- ")}` : ""}`,
                 },
             ],
-            response_format: {
-                type: "json_schema",
-                json_schema: {
-                    name: "article_response",
-                    strict: true,
-                    schema: {
-                        type: "object",
-                        properties: {
-                            title: { type: "string" },
-                            summary: { type: "string" },
-                            content: { type: "string" },
-                        },
-                        required: ["title", "summary", "content"],
-                        additionalProperties: false,
-                    },
-                },
+            text: {
+                format: zodTextFormat(ArticleSchema, "article_response"),
             },
         });
 
-        const text = completion.choices[0].message.content || "";
-        const parsed = JSON.parse(text);
-        return parsed;
+        return response.output_parsed;
     } catch (error) {
         console.error("Error generating article:", error);
         return getMockArticle();
@@ -332,21 +296,21 @@ Choose from these topics or similar:
 /**
  * Generate complete daily content using OpenRouter
  */
-export async function generateDailyContent(): Promise<GeneratedDailyContent | null> {
+export async function generateDailyContent(recentHistory?: ContentHistory): Promise<GeneratedDailyContent | null> {
     const [breakfast, lunch, dinner, exercises, skincareTip, supplementTip, article] =
         await Promise.all([
-            generateMeal("breakfast"),
-            generateMeal("lunch"),
-            generateMeal("dinner"),
+            generateMeal("breakfast", recentHistory),
+            generateMeal("lunch", recentHistory),
+            generateMeal("dinner", recentHistory),
             Promise.all([
-                generateExercise("morning_stretch"),
-                generateExercise("core_strength"),
-                generateExercise("evening_relaxation"),
-                generateExercise("face_yoga"),
+                generateExercise("morning_stretch", recentHistory),
+                generateExercise("core_strength", recentHistory),
+                generateExercise("evening_relaxation", recentHistory),
+                generateExercise("face_yoga", recentHistory),
             ]),
-            generateSkincareTip(),
-            generateSupplementTip(),
-            generateArticle(),
+            generateSkincareTip(recentHistory),
+            generateSupplementTip(recentHistory),
+            generateArticle(recentHistory),
         ]);
 
     if (!breakfast || !lunch || !dinner || !article) {

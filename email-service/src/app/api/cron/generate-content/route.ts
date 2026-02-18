@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { saveDailyPlan, saveMeal, saveExercise, saveArticle, linkExercisesToDailyPlan } from "@/lib/supabase";
+import { saveDailyPlan, saveMeal, saveExercise, saveArticle, linkExercisesToDailyPlan, getRecentContentHistory } from "@/lib/supabase";
 import { generateDailyContent, ExerciseCategory } from "@/lib/openrouter";
 
 // This endpoint generates daily content and stores it in Supabase
@@ -17,8 +17,11 @@ export async function POST(request: NextRequest) {
         const today = new Date().toISOString().split("T")[0];
         const segment = "General"; // TODO: loop over segments when multi-segment is ready
 
-        // Generate daily content using OpenRouter
-        const content = await generateDailyContent();
+        // Fetch recent content history to avoid repetition
+        const recentHistory = await getRecentContentHistory(7, segment);
+
+        // Generate daily content using OpenRouter (with deduplication)
+        const content = await generateDailyContent(recentHistory);
 
         if (!content) {
             return NextResponse.json(
