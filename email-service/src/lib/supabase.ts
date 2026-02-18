@@ -17,48 +17,77 @@ function getSupabase(): SupabaseClient | null {
     return supabaseClient;
 }
 
-// Types based on the database schema from CLAUDE.md
+// Types based on the database schema
+
 export interface User {
     id: string;
     email: string;
+    first_name: string | null;
     current_age: number | null;
     perceived_age: number | null;
     potential_perceived_age: number | null;
     subscription_status: "trial" | "active" | "cancelled" | "expired";
+    segment: string;
+    created_at: string;
+}
+
+export interface Meal {
+    id: string;
+    name: string;
+    ingredients: string[];
+    benefit: string | null;
+    meal_type: "breakfast" | "lunch" | "dinner";
+    segment: string;
+    created_at: string;
+}
+
+export interface Exercise {
+    id: string;
+    name: string;
+    description: string | null;
+    duration: string | null;
+    category: "morning_stretch" | "core_strength" | "evening_relaxation" | "face_yoga";
+    segment: string;
+    created_at: string;
+}
+
+export interface Article {
+    id: string;
+    title: string;
+    summary: string | null;
+    content: string | null;
+    segment: string;
+    published_at: string;
+}
+
+export interface BrainTeaser {
+    id: string;
+    name: string;
+    description: string | null;
+    url: string | null;
     created_at: string;
 }
 
 export interface DailyPlan {
     id: string;
     date: string;
-    breakfast: {
-        name: string;
-        ingredients: string[];
-        benefit: string;
-    } | null;
-    lunch: {
-        name: string;
-        ingredients: string[];
-        benefit: string;
-    } | null;
-    dinner: {
-        name: string;
-        ingredients: string[];
-        benefit: string;
-    } | null;
-    exercises: Array<{
-        name: string;
-        description: string;
-        duration: string;
-    }> | null;
+    segment: string;
+    breakfast_id: string | null;
+    lunch_id: string | null;
+    dinner_id: string | null;
+    article_id: string | null;
     skincare_tip: string | null;
     supplement_tip: string | null;
-    article: {
-        title: string;
-        summary: string;
-        read_more_url: string;
-    } | null;
     created_at: string;
+}
+
+/** DailyPlan with resolved meal, exercise, and article objects (for email rendering) */
+export interface DailyPlanWithContent extends DailyPlan {
+    breakfast: Meal | null;
+    lunch: Meal | null;
+    dinner: Meal | null;
+    exercises: Exercise[];
+    article: Article | null;
 }
 
 /**
@@ -86,9 +115,11 @@ export async function getActiveSubscribers(): Promise<User[]> {
 }
 
 /**
- * Get today's daily plan content
+ * Get today's daily plan content with resolved references, optionally filtered by segment
  */
-export async function getTodaysDailyPlan(): Promise<DailyPlan | null> {
+export async function getTodaysDailyPlan(
+    segment: string = "General"
+): Promise<DailyPlanWithContent | null> {
     const client = getSupabase();
 
     if (!client) {
@@ -102,6 +133,7 @@ export async function getTodaysDailyPlan(): Promise<DailyPlan | null> {
         .from("daily_plans")
         .select("*")
         .eq("date", today)
+        .eq("segment", segment)
         .single();
 
     if (error) {
@@ -109,11 +141,257 @@ export async function getTodaysDailyPlan(): Promise<DailyPlan | null> {
         return null;
     }
 
+    // Resolve all references in parallel
+    const [breakfast, lunch, dinner, article, exercises] = await Promise.all([
+        data.breakfast_id ? getMealById(data.breakfast_id) : null,
+        data.lunch_id ? getMealById(data.lunch_id) : null,
+        data.dinner_id ? getMealById(data.dinner_id) : null,
+        data.article_id ? getArticleById(data.article_id) : null,
+        getExercisesForDailyPlan(data.id),
+    ]);
+
+    return { ...data, breakfast, lunch, dinner, article, exercises };
+}
+
+/**
+ * Get a meal by its ID
+ */
+export async function getMealById(id: string): Promise<Meal | null> {
+    const client = getSupabase();
+    if (!client) return null;
+
+    const { data, error } = await client
+        .from("meals")
+        .select("*")
+        .eq("id", id)
+        .single();
+
+    if (error) {
+        console.error("Error fetching meal:", error);
+        return null;
+    }
+
     return data;
 }
 
 /**
- * Save a new daily plan
+ * Save a meal and return the created record
+ */
+export async function saveMeal(
+    meal: Omit<Meal, "id" | "created_at">
+): Promise<Meal | null> {
+    const client = getSupabase();
+
+    if (!client) {
+        console.log("[DRY RUN] Would save meal:", meal.name);
+        return { ...meal, id: `mock-meal-${meal.meal_type}`, created_at: new Date().toISOString() };
+    }
+
+    const { data, error } = await client
+        .from("meals")
+        .insert(meal)
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Error saving meal:", error);
+        return null;
+    }
+
+    return data;
+}
+
+/**
+ * Save an exercise and return the created record
+ */
+export async function saveExercise(
+    exercise: Omit<Exercise, "id" | "created_at">
+): Promise<Exercise | null> {
+    const client = getSupabase();
+
+    if (!client) {
+        console.log("[DRY RUN] Would save exercise:", exercise.name);
+        return { ...exercise, id: `mock-exercise-${exercise.category}`, created_at: new Date().toISOString() };
+    }
+
+    const { data, error } = await client
+        .from("exercises")
+        .insert(exercise)
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Error saving exercise:", error);
+        return null;
+    }
+
+    return data;
+}
+
+/**
+ * Save an article and return the created record
+ */
+export async function saveArticle(
+    article: Omit<Article, "id" | "published_at">
+): Promise<Article | null> {
+    const client = getSupabase();
+
+    if (!client) {
+        console.log("[DRY RUN] Would save article:", article.title);
+        return { ...article, id: "mock-article-id", published_at: new Date().toISOString() };
+    }
+
+    const { data, error } = await client
+        .from("articles")
+        .insert(article)
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Error saving article:", error);
+        return null;
+    }
+
+    return data;
+}
+
+/**
+ * Get an article by its ID
+ */
+export async function getArticleById(id: string): Promise<Article | null> {
+    const client = getSupabase();
+    if (!client) return null;
+
+    const { data, error } = await client
+        .from("articles")
+        .select("*")
+        .eq("id", id)
+        .single();
+
+    if (error) {
+        console.error("Error fetching article:", error);
+        return null;
+    }
+
+    return data;
+}
+
+/**
+ * Get a random brain teaser from the table
+ */
+export async function getRandomBrainTeaser(): Promise<BrainTeaser | null> {
+    const client = getSupabase();
+
+    if (!client) {
+        console.log("[DRY RUN] Supabase not configured, returning mock brain teaser");
+        return {
+            id: "mock-brain-teaser",
+            name: "Word Scramble",
+            description: "Unscramble these wellness-related words to keep your mind sharp!",
+            url: "https://youngr.com/brain-games",
+            created_at: new Date().toISOString(),
+        };
+    }
+
+    // Get total count, then pick a random offset
+    const { count, error: countError } = await client
+        .from("brain_teasers")
+        .select("*", { count: "exact", head: true });
+
+    if (countError || !count || count === 0) {
+        console.error("Error fetching brain teaser count:", countError);
+        return null;
+    }
+
+    const randomOffset = Math.floor(Math.random() * count);
+
+    const { data, error } = await client
+        .from("brain_teasers")
+        .select("*")
+        .range(randomOffset, randomOffset)
+        .single();
+
+    if (error) {
+        console.error("Error fetching random brain teaser:", error);
+        return null;
+    }
+
+    return data;
+}
+
+/**
+ * Get exercises linked to a daily plan (via join table), ordered by sort_order
+ */
+export async function getExercisesForDailyPlan(dailyPlanId: string): Promise<Exercise[]> {
+    const client = getSupabase();
+    if (!client) return [];
+
+    const { data, error } = await client
+        .from("daily_plan_exercises")
+        .select("exercise_id, sort_order")
+        .eq("daily_plan_id", dailyPlanId)
+        .order("sort_order");
+
+    if (error) {
+        console.error("Error fetching daily plan exercises:", error);
+        return [];
+    }
+
+    if (!data || data.length === 0) return [];
+
+    // Fetch the actual exercise records
+    const exerciseIds = data.map((row) => row.exercise_id);
+    const { data: exercises, error: exError } = await client
+        .from("exercises")
+        .select("*")
+        .in("id", exerciseIds);
+
+    if (exError) {
+        console.error("Error fetching exercises:", exError);
+        return [];
+    }
+
+    // Return in sort_order
+    const exerciseMap = new Map((exercises || []).map((e) => [e.id, e]));
+    return data
+        .map((row) => exerciseMap.get(row.exercise_id))
+        .filter((e): e is Exercise => e !== undefined);
+}
+
+/**
+ * Link exercises to a daily plan via the join table
+ */
+export async function linkExercisesToDailyPlan(
+    dailyPlanId: string,
+    exerciseIds: string[]
+): Promise<boolean> {
+    const client = getSupabase();
+
+    if (!client) {
+        console.log("[DRY RUN] Would link exercises to daily plan:", dailyPlanId);
+        return true;
+    }
+
+    const rows = exerciseIds.map((exerciseId, index) => ({
+        daily_plan_id: dailyPlanId,
+        exercise_id: exerciseId,
+        sort_order: index,
+    }));
+
+    const { error } = await client
+        .from("daily_plan_exercises")
+        .insert(rows);
+
+    if (error) {
+        console.error("Error linking exercises to daily plan:", error);
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * Save a new daily plan (with meal and article IDs already resolved)
  */
 export async function saveDailyPlan(
     plan: Omit<DailyPlan, "id" | "created_at">
@@ -127,7 +405,7 @@ export async function saveDailyPlan(
 
     const { data, error } = await client
         .from("daily_plans")
-        .upsert(plan, { onConflict: "date" })
+        .upsert(plan, { onConflict: "date,segment" })
         .select()
         .single();
 
@@ -170,53 +448,83 @@ function getMockSubscribers(): User[] {
         {
             id: "mock-user-1",
             email: "test@example.com",
+            first_name: "Jane",
             current_age: 52,
             perceived_age: 45,
             potential_perceived_age: 42,
             subscription_status: "active",
+            segment: "General",
             created_at: new Date().toISOString(),
         },
     ];
 }
 
-function getMockDailyPlan(): DailyPlan {
+function getMockDailyPlan(): DailyPlanWithContent {
     const today = new Date().toISOString().split("T")[0];
     return {
         id: "mock-plan-1",
         date: today,
+        segment: "General",
+        breakfast_id: "mock-meal-breakfast",
+        lunch_id: "mock-meal-lunch",
+        dinner_id: "mock-meal-dinner",
+        article_id: "mock-article-id",
         breakfast: {
+            id: "mock-meal-breakfast",
             name: "Antioxidant Berry Smoothie Bowl",
             ingredients: ["Mixed berries", "Greek yogurt", "Chia seeds", "Almonds", "Honey"],
             benefit: "Packed with antioxidants to fight free radicals",
+            meal_type: "breakfast",
+            segment: "General",
+            created_at: new Date().toISOString(),
         },
         lunch: {
+            id: "mock-meal-lunch",
             name: "Mediterranean Salmon Bowl",
             ingredients: ["Wild salmon", "Quinoa", "Avocado", "Cherry tomatoes", "Olive oil", "Lemon"],
             benefit: "Rich in omega-3s for glowing skin and brain health",
+            meal_type: "lunch",
+            segment: "General",
+            created_at: new Date().toISOString(),
         },
         dinner: {
+            id: "mock-meal-dinner",
             name: "Grilled Chicken with Roasted Vegetables",
             ingredients: ["Chicken breast", "Sweet potato", "Broccoli", "Bell peppers", "Garlic"],
             benefit: "Lean protein and vitamin-rich vegetables for cell repair",
+            meal_type: "dinner",
+            segment: "General",
+            created_at: new Date().toISOString(),
         },
         exercises: [
             {
+                id: "mock-exercise-1",
                 name: "Gentle Morning Flow",
                 description: "A 10-minute yoga sequence focusing on spine flexibility and posture.",
                 duration: "10 minutes",
+                category: "morning_stretch",
+                segment: "General",
+                created_at: new Date().toISOString(),
             },
             {
+                id: "mock-exercise-2",
                 name: "Face Yoga",
                 description: "Simple facial exercises to tone muscles and reduce fine lines.",
                 duration: "5 minutes",
+                category: "face_yoga",
+                segment: "General",
+                created_at: new Date().toISOString(),
             },
         ],
         skincare_tip: "Apply your vitamin C serum before sunscreen in the morning for maximum antioxidant protection.",
         supplement_tip: "Take your collagen supplement with vitamin C to enhance absorption.",
         article: {
+            id: "mock-article-id",
             title: "The Science of Collagen: Why It Matters After 40",
             summary: "Collagen production naturally decreases as we age, but the right nutrition can help boost synthesis by up to 25%.",
-            read_more_url: "https://youngr.com/articles/collagen-science",
+            content: "Collagen production naturally decreases as we age...",
+            segment: "General",
+            published_at: new Date().toISOString(),
         },
         created_at: new Date().toISOString(),
     };

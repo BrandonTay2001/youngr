@@ -70,39 +70,42 @@ Copy `.env.example` to `.env.local` and fill in:
 - Supabase (database + auth)
 - Recharts (for age progress graphs)
 
-**Database Schema** (for Supabase):
+**Database Schema** (for Supabase — see `email-service/supabase/migrations/`):
 ```sql
 -- Users table
 CREATE TABLE users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email TEXT UNIQUE NOT NULL,
+  first_name TEXT,
   current_age INTEGER,
   perceived_age INTEGER,
   potential_perceived_age INTEGER,
-  subscription_status TEXT DEFAULT 'trial',
+  subscription_status TEXT DEFAULT 'trial'
+    CHECK (subscription_status IN ('trial', 'active', 'cancelled', 'expired')),
+  segment TEXT DEFAULT 'General',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Daily plans
-CREATE TABLE daily_plans (
+-- Meals (referenced by daily_plans)
+CREATE TABLE meals (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  date DATE NOT NULL,
-  breakfast JSONB,
-  lunch JSONB,
-  dinner JSONB,
-  exercises JSONB,
-  skincare_tip TEXT,
-  supplement_tip TEXT,
+  name TEXT NOT NULL,
+  ingredients JSONB NOT NULL,
+  benefit TEXT,
+  meal_type TEXT NOT NULL CHECK (meal_type IN ('breakfast', 'lunch', 'dinner')),
+  segment TEXT DEFAULT 'General',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- User streaks
-CREATE TABLE user_streaks (
-  user_id UUID REFERENCES users(id),
-  current_streak INTEGER DEFAULT 0,
-  checklist JSONB,
-  last_completed_date DATE,
-  PRIMARY KEY (user_id)
+-- Exercises (linked to daily_plans via join table)
+CREATE TABLE exercises (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  description TEXT,
+  duration TEXT,
+  category TEXT NOT NULL CHECK (category IN ('morning_stretch', 'core_strength', 'evening_relaxation', 'face_yoga')),
+  segment TEXT DEFAULT 'General',
+  created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- Articles for Knowledge Vault
@@ -111,13 +114,46 @@ CREATE TABLE articles (
   title TEXT NOT NULL,
   summary TEXT,
   content TEXT,
+  segment TEXT DEFAULT 'General',
   published_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Daily plans (references meals, article by FK; exercises via join table)
+CREATE TABLE daily_plans (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  date DATE NOT NULL,
+  segment TEXT DEFAULT 'General',
+  breakfast_id UUID REFERENCES meals(id),
+  lunch_id UUID REFERENCES meals(id),
+  dinner_id UUID REFERENCES meals(id),
+  article_id UUID REFERENCES articles(id),
+  skincare_tip TEXT,
+  supplement_tip TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (date, segment)
+);
+
+-- Join table: daily_plans <-> exercises
+CREATE TABLE daily_plan_exercises (
+  daily_plan_id UUID REFERENCES daily_plans(id) ON DELETE CASCADE,
+  exercise_id UUID REFERENCES exercises(id) ON DELETE CASCADE,
+  sort_order INTEGER DEFAULT 0,
+  PRIMARY KEY (daily_plan_id, exercise_id)
+);
+
+-- User streaks
+CREATE TABLE user_streaks (
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  current_streak INTEGER DEFAULT 0,
+  checklist JSONB,
+  last_completed_date DATE,
+  PRIMARY KEY (user_id)
 );
 
 -- Perceived age history
 CREATE TABLE perceived_age_history (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES users(id),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
   perceived_age INTEGER,
   recorded_at TIMESTAMPTZ DEFAULT NOW()
 );

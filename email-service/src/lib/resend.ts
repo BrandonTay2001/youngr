@@ -66,8 +66,8 @@ export async function sendDailyBroadcast(
 
         // Create the broadcast
         const { data: createData, error: createError } = await resend.broadcasts.create({
-            audienceId: process.env.RESEND_AUDIENCE_ID!,
-            from: "Youngr <hello@youngr.com>",
+            segmentId: process.env.RESEND_SEGMENT_ID_GENERAL!,
+            from: "Youngr <youngr@618263.xyz>",
             subject: "Your Daily Youngr Plan is Here! 🌸",
             html,
         });

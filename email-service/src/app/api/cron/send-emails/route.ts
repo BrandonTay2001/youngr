@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getTodaysDailyPlan } from "@/lib/supabase";
+import { getTodaysDailyPlan, getRandomBrainTeaser } from "@/lib/supabase";
 import { sendDailyBroadcast } from "@/lib/resend";
 
 // This endpoint sends daily emails to all active subscribers via broadcast
@@ -7,8 +7,10 @@ import { sendDailyBroadcast } from "@/lib/resend";
 
 export async function POST(request: NextRequest) {
     try {
-        // Get today's content
-        const dailyPlan = await getTodaysDailyPlan();
+        const segment = "General"; // TODO: loop over segments when multi-segment is ready
+
+        // Get today's content (with resolved meals, exercises, and article)
+        const dailyPlan = await getTodaysDailyPlan(segment);
 
         if (!dailyPlan) {
             return NextResponse.json(
@@ -29,12 +31,15 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Prepare broadcast data
+        // Get a random brain teaser for today's email
+        const brainTeaser = await getRandomBrainTeaser();
+
+        // Prepare broadcast data using resolved objects
         const broadcastData = {
             article: {
                 title: dailyPlan.article?.title || "Today's Wellness Insight",
                 summary: dailyPlan.article?.summary || "",
-                readMoreUrl: dailyPlan.article?.read_more_url || `${baseUrl}/articles`,
+                readMoreUrl: `${baseUrl}/articles`,
             },
             lunch: {
                 name: dailyPlan.lunch?.name || "Healthy Lunch",
@@ -48,7 +53,7 @@ export async function POST(request: NextRequest) {
             },
             skincareTip: dailyPlan.skincare_tip || "",
             supplementTip: dailyPlan.supplement_tip || "",
-            brainTeaserUrl: `${baseUrl}/brain-games`,
+            brainTeaserUrl: brainTeaser?.url || `${baseUrl}/brain-games`,
             dashboardUrl: `${baseUrl}/dashboard`,
         };
 
@@ -64,7 +69,7 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json({
             success: true,
-            message: `Daily broadcast sent for ${dailyPlan.date}`,
+            message: `Daily broadcast sent for ${dailyPlan.date} (segment: ${segment})`,
             broadcastId: result.broadcastId,
             segmentId,
         });

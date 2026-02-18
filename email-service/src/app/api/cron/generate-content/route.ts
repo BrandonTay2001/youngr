@@ -1,69 +1,117 @@
 import { NextRequest, NextResponse } from "next/server";
-import { saveDailyPlan } from "@/lib/supabase";
+import { saveDailyPlan, saveMeal, saveExercise, saveArticle, linkExercisesToDailyPlan } from "@/lib/supabase";
+import { generateDailyContent, ExerciseCategory } from "@/lib/openrouter";
 
 // This endpoint generates daily content and stores it in Supabase
 // Should be triggered at 12:00am GMT via Vercel Cron or external scheduler
 
+const EXERCISE_CATEGORIES: ExerciseCategory[] = [
+    "morning_stretch",
+    "core_strength",
+    "evening_relaxation",
+    "face_yoga",
+];
+
 export async function POST(request: NextRequest) {
     try {
         const today = new Date().toISOString().split("T")[0];
+        const segment = "General"; // TODO: loop over segments when multi-segment is ready
 
-        // In production, this would call an AI service or content API
-        // For now, we use curated sample content
+        // Generate daily content using OpenRouter
+        const content = await generateDailyContent();
+
+        if (!content) {
+            return NextResponse.json(
+                { error: "Failed to generate daily content" },
+                { status: 500 }
+            );
+        }
+
+        // Save meals, exercises, and article in parallel
+        const [breakfast, lunch, dinner, savedExercises, article] = await Promise.all([
+            saveMeal({
+                name: content.breakfast.name,
+                ingredients: content.breakfast.ingredients,
+                benefit: content.breakfast.benefit,
+                meal_type: "breakfast",
+                segment,
+            }),
+            saveMeal({
+                name: content.lunch.name,
+                ingredients: content.lunch.ingredients,
+                benefit: content.lunch.benefit,
+                meal_type: "lunch",
+                segment,
+            }),
+            saveMeal({
+                name: content.dinner.name,
+                ingredients: content.dinner.ingredients,
+                benefit: content.dinner.benefit,
+                meal_type: "dinner",
+                segment,
+            }),
+            // Save each exercise with its category
+            Promise.all(
+                content.exercises.map((exercise, index) =>
+                    saveExercise({
+                        name: exercise.name,
+                        description: exercise.description,
+                        duration: exercise.duration,
+                        category: EXERCISE_CATEGORIES[index] || "morning_stretch",
+                        segment,
+                    })
+                )
+            ),
+            saveArticle({
+                title: content.article.title,
+                summary: content.article.summary,
+                content: content.article.content,
+                segment,
+            }),
+        ]);
+
+        if (!breakfast || !lunch || !dinner || !article) {
+            return NextResponse.json(
+                { error: "Failed to save meals or article" },
+                { status: 500 }
+            );
+        }
+
+        // Save the daily plan referencing meal and article IDs
         const dailyPlan = {
             date: today,
-            breakfast: {
-                name: "Antioxidant Berry Smoothie Bowl",
-                ingredients: ["Mixed berries", "Greek yogurt", "Chia seeds", "Almonds", "Honey"],
-                benefit: "Packed with antioxidants to fight free radicals and promote cellular health",
-            },
-            lunch: {
-                name: "Mediterranean Quinoa Salad",
-                ingredients: ["Quinoa", "Cucumber", "Cherry tomatoes", "Feta cheese", "Olive oil", "Lemon"],
-                benefit: "Heart-healthy fats and plant-based protein for sustained energy",
-            },
-            dinner: {
-                name: "Baked Salmon with Roasted Vegetables",
-                ingredients: ["Wild salmon", "Asparagus", "Sweet potato", "Garlic", "Herbs"],
-                benefit: "Omega-3 fatty acids for brain health and glowing skin",
-            },
-            exercises: [
-                {
-                    name: "Morning Stretch Routine",
-                    description: "Gentle stretches to improve flexibility and wake up your body.",
-                    duration: "10 minutes",
-                },
-                {
-                    name: "Balance and Core Work",
-                    description: "Simple exercises to strengthen your core and improve stability.",
-                    duration: "15 minutes",
-                },
-                {
-                    name: "Evening Wind-Down Yoga",
-                    description: "Relaxing poses to release tension and prepare for restful sleep.",
-                    duration: "10 minutes",
-                },
-                {
-                    name: "Face Yoga",
-                    description: "Facial exercises to tone muscles and reduce fine lines naturally.",
-                    duration: "5 minutes",
-                },
-            ],
-            skincare_tip: "Double cleanse at night: start with an oil-based cleanser to remove makeup, then follow with a gentle water-based cleanser for thoroughly clean skin.",
-            supplement_tip: "Take vitamin D with a meal containing healthy fats for better absorption—your morning avocado toast is perfect!",
-            article: {
-                title: "Sleep and Aging: Why Quality Rest Is Your Secret Weapon",
-                summary: "Research shows that consistent, quality sleep is one of the most powerful anti-aging tools. During deep sleep, your body produces growth hormone, repairs cells, and consolidates memory. Learn how to optimize your sleep for maximum rejuvenation.",
-                read_more_url: "https://youngr.com/articles/sleep-and-aging",
-            },
+            segment,
+            breakfast_id: breakfast.id,
+            lunch_id: lunch.id,
+            dinner_id: dinner.id,
+            article_id: article.id,
+            skincare_tip: content.skincare_tip,
+            supplement_tip: content.supplement_tip,
         };
 
         const saved = await saveDailyPlan(dailyPlan);
 
+        if (!saved) {
+            return NextResponse.json(
+                { error: "Failed to save daily plan" },
+                { status: 500 }
+            );
+        }
+
+        // Link exercises to the daily plan via join table
+        const exerciseIds = savedExercises
+            .filter((e): e is NonNullable<typeof e> => e !== null)
+            .map((e) => e.id);
+
+        if (exerciseIds.length > 0) {
+            await linkExercisesToDailyPlan(saved.id, exerciseIds);
+        }
+
         return NextResponse.json({
             success: true,
-            message: `Daily content generated for ${today}`,
+            message: `Daily content generated for ${today} (segment: ${segment})`,
             plan: saved,
+            exerciseCount: exerciseIds.length,
         });
     } catch (error) {
         console.error("Error generating daily content:", error);

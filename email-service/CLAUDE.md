@@ -63,13 +63,19 @@ Both endpoints require `Authorization: Bearer CRON_SECRET` header.
 ### Database Types (src/lib/supabase.ts)
 
 TypeScript types mirror the Supabase schema:
-- `User` - users table with subscription_status, ages
-- `DailyPlan` - daily_plans table with meals, exercises, tips, article
+- `User` - users table with subscription_status, ages, segment
+- `Meal` - meals table with name, ingredients, benefit, meal_type, segment
+- `Exercise` - exercises table with name, description, duration, category, segment
+- `Article` - articles table with title, summary, content, segment
+- `DailyPlan` - daily_plans table with meal/article FKs, skincare/supplement tips
+- `DailyPlanWithContent` - DailyPlan with resolved meal, exercise, and article objects
 
 Key functions:
 - `getActiveSubscribers()` - Get users with trial/active status
-- `getTodaysDailyPlan()` - Get content for today's date
-- `saveDailyPlan()` - Upsert daily plan by date
+- `getTodaysDailyPlan(segment?)` - Get content for today's date with resolved references
+- `saveDailyPlan()` - Upsert daily plan by date+segment
+- `saveMeal()` / `saveExercise()` / `saveArticle()` - Save content records
+- `linkExercisesToDailyPlan()` - Link exercises to a daily plan via join table
 - `getUserByEmail()` - Fetch individual user
 
 ### Dry Run Mode
