@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { saveDailyPlan, saveMeal, saveExercise, saveArticle, linkExercisesToDailyPlan, getRecentContentHistory, uploadMealImage } from "@/lib/supabase";
-import { generateDailyContent, generateMealImage, ExerciseCategory } from "@/lib/openrouter";
+import { saveDailyPlan, saveMeal, saveArticle, linkExercisesToDailyPlan, getRecentContentHistory, uploadMealImage, getRandomExerciseByCategory, ExerciseCategory } from "@/lib/supabase";
+import { generateDailyContent, generateMealImage } from "@/lib/openrouter";
 
 // This endpoint generates daily content and stores it in Supabase
 // Should be triggered at 12:00am GMT via Vercel Cron or external scheduler
@@ -45,8 +45,15 @@ export async function POST(request: NextRequest) {
             dinnerImg ? uploadMealImage(dinnerImg, `${today}-dinner-${timestamp}.png`) : null,
         ]);
 
-        // Save meals, exercises, and article in parallel
-        const [breakfast, lunch, dinner, savedExercises, article] = await Promise.all([
+        // Randomly select one exercise per category from pre-existing exercises in DB
+        const selectedExercises = await Promise.all(
+            EXERCISE_CATEGORIES.map((category) =>
+                getRandomExerciseByCategory(category, segment)
+            )
+        );
+
+        // Save meals and article in parallel
+        const [breakfast, lunch, dinner, article] = await Promise.all([
             saveMeal({
                 name: content.breakfast.name,
                 ingredients: content.breakfast.ingredients,
@@ -74,18 +81,6 @@ export async function POST(request: NextRequest) {
                 meal_type: "dinner",
                 segment,
             }),
-            // Save each exercise with its category
-            Promise.all(
-                content.exercises.map((exercise, index) =>
-                    saveExercise({
-                        name: exercise.name,
-                        description: exercise.description,
-                        duration: exercise.duration,
-                        category: EXERCISE_CATEGORIES[index] || "morning_stretch",
-                        segment,
-                    })
-                )
-            ),
             saveArticle({
                 title: content.article.title,
                 summary: content.article.summary,
@@ -122,8 +117,8 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Link exercises to the daily plan via join table
-        const exerciseIds = savedExercises
+        // Link randomly selected exercises to the daily plan via join table
+        const exerciseIds = selectedExercises
             .filter((e): e is NonNullable<typeof e> => e !== null)
             .map((e) => e.id);
 

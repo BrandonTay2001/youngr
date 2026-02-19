@@ -43,12 +43,16 @@ export interface Meal {
     created_at: string;
 }
 
+export type ExerciseCategory = "morning_stretch" | "core_strength" | "evening_relaxation" | "face_yoga";
+
 export interface Exercise {
     id: string;
     name: string;
     description: string | null;
     duration: string | null;
-    category: "morning_stretch" | "core_strength" | "evening_relaxation" | "face_yoga";
+    category: ExerciseCategory;
+    image_url: string | null;
+    steps: string[] | null;
     segment: string;
     created_at: string;
 }
@@ -368,6 +372,60 @@ export async function getRandomBrainTeaser(): Promise<BrainTeaser | null> {
 
     if (error) {
         console.error("Error fetching random brain teaser:", error);
+        return null;
+    }
+
+    return data;
+}
+
+/**
+ * Get a random exercise from the exercises table for a given category
+ */
+export async function getRandomExerciseByCategory(
+    category: ExerciseCategory,
+    segment: string = "General"
+): Promise<Exercise | null> {
+    const client = getSupabase();
+
+    if (!client) {
+        console.log(`[DRY RUN] Supabase not configured, returning mock exercise for ${category}`);
+        return {
+            id: `mock-exercise-${category}`,
+            name: "Gentle Morning Flow",
+            description: "A 10-minute yoga sequence focusing on spine flexibility and posture.",
+            duration: "10 minutes",
+            category,
+            image_url: null,
+            steps: ["Stand tall with feet hip-width apart.", "Raise arms overhead.", "Fold forward slowly.", "Hold for 5 breaths.", "Rise back up."],
+            segment,
+            created_at: new Date().toISOString(),
+        };
+    }
+
+    // Get total count for this category, then pick a random offset
+    const { count, error: countError } = await client
+        .from("exercises")
+        .select("*", { count: "exact", head: true })
+        .eq("category", category)
+        .eq("segment", segment);
+
+    if (countError || !count || count === 0) {
+        console.error(`Error fetching exercise count for ${category}:`, countError);
+        return null;
+    }
+
+    const randomOffset = Math.floor(Math.random() * count);
+
+    const { data, error } = await client
+        .from("exercises")
+        .select("*")
+        .eq("category", category)
+        .eq("segment", segment)
+        .range(randomOffset, randomOffset)
+        .single();
+
+    if (error) {
+        console.error(`Error fetching random exercise for ${category}:`, error);
         return null;
     }
 
@@ -699,6 +757,8 @@ function getMockDailyPlan(): DailyPlanWithContent {
                 description: "A 10-minute yoga sequence focusing on spine flexibility and posture.",
                 duration: "10 minutes",
                 category: "morning_stretch",
+                image_url: null,
+                steps: ["Stand tall.", "Raise arms.", "Fold forward.", "Hold.", "Rise up."],
                 segment: "General",
                 created_at: new Date().toISOString(),
             },
@@ -708,6 +768,8 @@ function getMockDailyPlan(): DailyPlanWithContent {
                 description: "Simple facial exercises to tone muscles and reduce fine lines.",
                 duration: "5 minutes",
                 category: "face_yoga",
+                image_url: null,
+                steps: ["Sit comfortably.", "Open mouth wide.", "Stick out tongue.", "Hold 5 seconds.", "Relax."],
                 segment: "General",
                 created_at: new Date().toISOString(),
             },

@@ -73,12 +73,6 @@ const MealSchema = z.object({
     benefit: z.string(),
 });
 
-const ExerciseSchema = z.object({
-    name: z.string(),
-    description: z.string(),
-    duration: z.string(),
-});
-
 const ArticleSchema = z.object({
     title: z.string(),
     summary: z.string(),
@@ -87,14 +81,12 @@ const ArticleSchema = z.object({
 
 // Content generation types (inferred from Zod schemas)
 export type GeneratedMeal = z.infer<typeof MealSchema>;
-export type GeneratedExercise = z.infer<typeof ExerciseSchema>;
 export type GeneratedArticle = z.infer<typeof ArticleSchema>;
 
 export interface GeneratedDailyContent {
     breakfast: GeneratedMeal;
     lunch: GeneratedMeal;
     dinner: GeneratedMeal;
-    exercises: GeneratedExercise[];
     skincare_tip: string;
     supplement_tip: string;
     article: GeneratedArticle;
@@ -148,68 +140,7 @@ ${recentHistory?.mealNames[type]?.length ? `\nIMPORTANT: Do NOT suggest any of t
     }
 }
 
-export type ExerciseCategory =
-    | "morning_stretch"
-    | "core_strength"
-    | "evening_relaxation"
-    | "face_yoga";
 
-export interface ExerciseWithCategory extends GeneratedExercise {
-    category: ExerciseCategory;
-}
-
-/**
- * Generate a single exercise using OpenRouter
- */
-export async function generateExercise(
-    category: ExerciseCategory,
-    recentHistory?: ContentHistory
-): Promise<GeneratedExercise | null> {
-    const client = getOpenRouter();
-
-    if (!client) {
-        console.log("[DRY RUN] OpenRouter not configured, returning mock exercise");
-        return getMockExercise(category);
-    }
-
-    const categoryInstructions: Record<ExerciseCategory, string> = {
-        morning_stretch:
-            "gentle morning stretches and yoga poses to improve flexibility, wake up the body, and improve posture",
-        core_strength:
-            "low-impact core strengthening exercises focusing on balance, stability, and functional strength",
-        evening_relaxation:
-            "relaxing evening wind-down exercises including gentle yoga and breathing exercises for stress relief",
-        face_yoga:
-            "facial exercises and massages to tone facial muscles, reduce fine lines, and improve circulation",
-    };
-
-    try {
-        const response = await client.responses.parse({
-            model: "deepseek/deepseek-v3.2",
-            input: [
-                {
-                    role: "system",
-                    content: `You are a fitness expert for middle-aged women. Create gentle, effective exercises that are low-impact and suitable for all fitness levels.`,
-                },
-                {
-                    role: "user",
-                    content: `Generate one ${category} exercise for a middle-aged woman's daily wellness routine.
-
-Focus on: ${categoryInstructions[category]}
-${recentHistory?.exerciseNames[category]?.length ? `\nIMPORTANT: Do NOT repeat any of these recent exercises (pick something different):\n- ${recentHistory.exerciseNames[category].join("\n- ")}` : ""}`,
-                },
-            ],
-            text: {
-                format: zodTextFormat(ExerciseSchema, "exercise_response"),
-            },
-        });
-
-        return response.output_parsed;
-    } catch (error) {
-        console.error(`Error generating ${category} exercise:`, error);
-        return getMockExercise(category);
-    }
-}
 
 /**
  * Generate skincare tip using OpenRouter
@@ -344,17 +275,11 @@ ${recentHistory?.articleTitles?.length ? `\nIMPORTANT: Do NOT write about any of
  * Generate complete daily content using OpenRouter
  */
 export async function generateDailyContent(recentHistory?: ContentHistory): Promise<GeneratedDailyContent | null> {
-    const [breakfast, lunch, dinner, exercises, skincareTip, supplementTip, article] =
+    const [breakfast, lunch, dinner, skincareTip, supplementTip, article] =
         await Promise.all([
             generateMeal("breakfast", recentHistory),
             generateMeal("lunch", recentHistory),
             generateMeal("dinner", recentHistory),
-            Promise.all([
-                generateExercise("morning_stretch", recentHistory),
-                generateExercise("core_strength", recentHistory),
-                generateExercise("evening_relaxation", recentHistory),
-                generateExercise("face_yoga", recentHistory),
-            ]),
             generateSkincareTip(recentHistory),
             generateSupplementTip(recentHistory),
             generateArticle(recentHistory),
@@ -369,7 +294,6 @@ export async function generateDailyContent(recentHistory?: ContentHistory): Prom
         breakfast,
         lunch,
         dinner,
-        exercises: exercises.filter((e): e is GeneratedExercise => e !== null),
         skincare_tip: skincareTip || "Apply sunscreen daily, even on cloudy days—UV damage is the #1 cause of premature aging.",
         supplement_tip: supplementTip || "Take your omega-3 supplement with a meal containing healthy fats for better absorption.",
         article,
@@ -415,31 +339,7 @@ function getMockMeal(type: string): GeneratedMeal {
     return meals[type as keyof typeof meals] || meals.lunch;
 }
 
-function getMockExercise(category: ExerciseCategory): GeneratedExercise {
-    const mockExercises: Record<ExerciseCategory, GeneratedExercise> = {
-        morning_stretch: {
-            name: "Morning Stretch Routine",
-            description: "Gentle stretches to improve flexibility and wake up your body.",
-            duration: "10 minutes",
-        },
-        core_strength: {
-            name: "Balance and Core Work",
-            description: "Simple exercises to strengthen your core and improve stability.",
-            duration: "15 minutes",
-        },
-        evening_relaxation: {
-            name: "Evening Wind-Down Yoga",
-            description: "Relaxing poses to release tension and prepare for restful sleep.",
-            duration: "10 minutes",
-        },
-        face_yoga: {
-            name: "Face Yoga",
-            description: "Facial exercises to tone muscles and reduce fine lines naturally.",
-            duration: "5 minutes",
-        },
-    };
-    return mockExercises[category];
-}
+
 
 function getMockSkincareTip(): string {
     return "Apply your vitamin C serum before sunscreen in the morning for maximum antioxidant protection.";

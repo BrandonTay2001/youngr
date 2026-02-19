@@ -52,6 +52,8 @@ export async function POST(request: NextRequest) {
                 name: dailyPlan.exercises?.[0]?.name || "Daily Movement",
                 description: dailyPlan.exercises?.[0]?.description || "",
                 duration: dailyPlan.exercises?.[0]?.duration || "10 minutes",
+                image_url: dailyPlan.exercises?.[0]?.image_url || undefined,
+                steps: dailyPlan.exercises?.[0]?.steps || undefined,
             },
             skincareTip: dailyPlan.skincare_tip || "",
             supplementTip: dailyPlan.supplement_tip || "",

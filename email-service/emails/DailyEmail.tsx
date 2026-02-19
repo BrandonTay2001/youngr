@@ -35,6 +35,8 @@ interface DailyEmailProps {
         name: string;
         description: string;
         duration: string;
+        image_url?: string;
+        steps?: string[];
     };
     skincareTip?: string;
     supplementTip?: string;
@@ -72,6 +74,8 @@ export const DailyEmail = ({
         name: "Gentle Morning Flow",
         description: "A 10-minute yoga sequence focusing on spine flexibility and posture. Perfect for maintaining mobility and reducing stiffness.",
         duration: "10 minutes",
+        image_url: undefined,
+        steps: ["Stand tall with feet hip-width apart.", "Raise arms overhead on an inhale.", "Fold forward slowly on an exhale.", "Hold for 5 deep breaths.", "Rise back up slowly."],
     },
     skincareTip = "Apply your vitamin C serum before sunscreen in the morning for maximum antioxidant protection against UV damage.",
     supplementTip = "Take your collagen supplement with vitamin C to enhance absorption — the perfect morning combo!",
@@ -192,10 +196,29 @@ export const DailyEmail = ({
                                 </Section>
                             </Column>
                         </Row>
+                        {exercise.image_url && (
+                            <Img
+                                src={exercise.image_url}
+                                alt={exercise.name}
+                                width="480"
+                                height="auto"
+                                style={mealImage}
+                            />
+                        )}
                         <Heading as="h2" style={sectionHeading}>
                             {exercise.name}
                         </Heading>
                         <Text style={bodyText}>{exercise.description}</Text>
+                        {exercise.steps && exercise.steps.length > 0 && (
+                            <Section style={prepCard}>
+                                <Text style={prepLabel}>HOW TO DO IT</Text>
+                                {exercise.steps.map((step, index) => (
+                                    <Text key={index} style={prepStep}>
+                                        <span style={prepStepNumber}>{index + 1}.</span> {step}
+                                    </Text>
+                                ))}
+                            </Section>
+                        )}
                     </Section>
 
                     <Hr style={divider} />
