@@ -22,10 +22,54 @@ function getOpenRouter(): OpenAI | null {
     return openrouterClient;
 }
 
+/**
+ * Generate a food photo for a meal using Seedream 4.5 via OpenRouter.
+ * Returns a base64 data URL, or null on failure / dry-run.
+ */
+export async function generateMealImage(
+    mealName: string,
+    ingredients: string[]
+): Promise<string | null> {
+    const client = getOpenRouter();
+
+    if (!client) {
+        console.log("[DRY RUN] OpenRouter not configured, skipping meal image generation");
+        return null;
+    }
+
+    try {
+        const ingredientList = ingredients.slice(0, 5).join(", ");
+        const prompt = `Professional overhead food photography of "${mealName}" made with ${ingredientList}. Beautifully plated on a ceramic dish, natural daylight, shallow depth of field, clean white marble background, editorial food magazine style. No text or watermarks.`;
+
+        const response = await client.chat.completions.create({
+            model: "bytedance-seed/seedream-4.5",
+            messages: [{ role: "user", content: prompt }],
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            modalities: ["image"] as any,
+        });
+
+        const message = response.choices[0]?.message;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const images = (message as any)?.images;
+        if (images && images.length > 0) {
+            const imageUrl: string = images[0].image_url.url;
+            console.log(`[Image] Generated meal image for "${mealName}" (${imageUrl.substring(0, 60)}...)`);
+            return imageUrl;
+        }
+
+        console.warn(`[Image] No image returned for "${mealName}"`);
+        return null;
+    } catch (error) {
+        console.error(`[Image] Error generating image for "${mealName}":`, error);
+        return null;
+    }
+}
+
 // Zod schemas for structured responses
 const MealSchema = z.object({
     name: z.string(),
     ingredients: z.array(z.string()),
+    preparation_steps: z.array(z.string()),
     benefit: z.string(),
 });
 
@@ -77,7 +121,8 @@ export async function generateMeal(
                 {
                     role: "system",
                     content: `You are a nutrition expert for middle-aged women focused on anti-aging and wellness.
-Generate healthy, anti-aging meal ideas that are delicious and easy to prepare.`,
+Generate healthy, anti-aging meal ideas that are delicious and easy to prepare.
+Include clear, concise preparation steps.`,
                 },
                 {
                     role: "user",
@@ -86,6 +131,8 @@ The meal should be:
 - Rich in antioxidants, omega-3s, or collagen-boosting nutrients
 - Easy to prepare (under 30 minutes)
 - Delicious and satisfying
+
+Include 3-5 brief preparation steps (each step should be one short sentence). Do not provide numbering and simply return the strings for the steps in order.
 ${recentHistory?.mealNames[type]?.length ? `\nIMPORTANT: Do NOT suggest any of these recent ${type} meals (pick something different):\n- ${recentHistory.mealNames[type].join("\n- ")}` : ""}`,
                 },
             ],
@@ -335,16 +382,33 @@ function getMockMeal(type: string): GeneratedMeal {
         breakfast: {
             name: "Antioxidant Berry Smoothie Bowl",
             ingredients: ["Mixed berries", "Greek yogurt", "Chia seeds", "Almonds", "Honey"],
+            preparation_steps: [
+                "Blend mixed berries with Greek yogurt until smooth.",
+                "Pour into a bowl and top with chia seeds and sliced almonds.",
+                "Drizzle with honey and serve immediately.",
+            ],
             benefit: "Packed with antioxidants to fight free radicals and promote cellular health",
         },
         lunch: {
             name: "Mediterranean Quinoa Salad",
             ingredients: ["Quinoa", "Cucumber", "Cherry tomatoes", "Feta cheese", "Olive oil", "Lemon"],
+            preparation_steps: [
+                "Cook quinoa according to package directions and let cool.",
+                "Dice cucumber and halve cherry tomatoes.",
+                "Toss quinoa with vegetables and crumbled feta.",
+                "Dress with olive oil and fresh lemon juice.",
+            ],
             benefit: "Heart-healthy fats and plant-based protein for sustained energy",
         },
         dinner: {
             name: "Baked Salmon with Roasted Vegetables",
             ingredients: ["Wild salmon", "Asparagus", "Sweet potato", "Garlic", "Herbs"],
+            preparation_steps: [
+                "Preheat oven to 400°F (200°C).",
+                "Cube sweet potato and trim asparagus; toss with olive oil and minced garlic.",
+                "Place salmon fillet on a lined baking sheet with the vegetables.",
+                "Season with herbs and bake for 20 minutes until salmon flakes easily.",
+            ],
             benefit: "Omega-3 fatty acids for brain health and glowing skin",
         },
     };

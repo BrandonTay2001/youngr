@@ -15,6 +15,8 @@ interface DailyEmailData {
     lunch: {
         name: string;
         ingredients: string[];
+        preparation_steps?: string[];
+        image_url?: string;
         benefit: string;
     };
     exercise: {
@@ -24,6 +26,10 @@ interface DailyEmailData {
     };
     skincareTip: string;
     supplementTip: string;
+    brainGame: {
+        name: string;
+        description: string;
+    };
     brainTeaserUrl: string;
     dashboardUrl: string;
 }

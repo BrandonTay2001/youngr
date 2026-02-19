@@ -35,6 +35,8 @@ export interface Meal {
     id: string;
     name: string;
     ingredients: string[];
+    preparation_steps: string[] | null;
+    image_url: string | null;
     benefit: string | null;
     meal_type: "breakfast" | "lunch" | "dinner";
     segment: string;
@@ -199,6 +201,59 @@ export async function saveMeal(
     }
 
     return data;
+}
+
+/**
+ * Upload a base64-encoded meal image to Supabase Storage and return its public URL.
+ * Expects a data URL like "data:image/png;base64,...".
+ */
+export async function uploadMealImage(
+    base64DataUrl: string,
+    fileName: string
+): Promise<string | null> {
+    const client = getSupabase();
+
+    if (!client) {
+        console.log("[DRY RUN] Would upload meal image:", fileName);
+        return null;
+    }
+
+    try {
+        // Parse the data URL
+        const matches = base64DataUrl.match(/^data:(.+);base64,(.+)$/);
+        if (!matches) {
+            console.error("Invalid base64 data URL format");
+            return null;
+        }
+
+        const contentType = matches[1];
+        const base64Data = matches[2];
+        const buffer = Buffer.from(base64Data, "base64");
+
+        const filePath = `${fileName}`;
+
+        const { error: uploadError } = await client.storage
+            .from("meal-images")
+            .upload(filePath, buffer, {
+                contentType,
+                upsert: true,
+            });
+
+        if (uploadError) {
+            console.error("Error uploading meal image:", uploadError);
+            return null;
+        }
+
+        const { data: urlData } = client.storage
+            .from("meal-images")
+            .getPublicUrl(filePath);
+
+        console.log(`[Storage] Uploaded meal image: ${urlData.publicUrl}`);
+        return urlData.publicUrl;
+    } catch (error) {
+        console.error("Error uploading meal image:", error);
+        return null;
+    }
 }
 
 /**
@@ -593,6 +648,12 @@ function getMockDailyPlan(): DailyPlanWithContent {
             id: "mock-meal-breakfast",
             name: "Antioxidant Berry Smoothie Bowl",
             ingredients: ["Mixed berries", "Greek yogurt", "Chia seeds", "Almonds", "Honey"],
+            preparation_steps: [
+                "Blend mixed berries with Greek yogurt until smooth.",
+                "Pour into a bowl and top with chia seeds and sliced almonds.",
+                "Drizzle with honey and serve immediately.",
+            ],
+            image_url: null,
             benefit: "Packed with antioxidants to fight free radicals",
             meal_type: "breakfast",
             segment: "General",
@@ -602,6 +663,13 @@ function getMockDailyPlan(): DailyPlanWithContent {
             id: "mock-meal-lunch",
             name: "Mediterranean Salmon Bowl",
             ingredients: ["Wild salmon", "Quinoa", "Avocado", "Cherry tomatoes", "Olive oil", "Lemon"],
+            preparation_steps: [
+                "Cook quinoa according to package directions and let cool.",
+                "Dice avocado and halve cherry tomatoes.",
+                "Sear salmon fillet for 3-4 minutes per side.",
+                "Assemble bowl with quinoa, salmon, and vegetables; drizzle with olive oil.",
+            ],
+            image_url: null,
             benefit: "Rich in omega-3s for glowing skin and brain health",
             meal_type: "lunch",
             segment: "General",
@@ -611,6 +679,14 @@ function getMockDailyPlan(): DailyPlanWithContent {
             id: "mock-meal-dinner",
             name: "Grilled Chicken with Roasted Vegetables",
             ingredients: ["Chicken breast", "Sweet potato", "Broccoli", "Bell peppers", "Garlic"],
+            preparation_steps: [
+                "Preheat oven to 400°F (200°C).",
+                "Cube sweet potato and chop broccoli and bell peppers.",
+                "Toss vegetables with olive oil and minced garlic; spread on a baking sheet.",
+                "Season chicken breast and grill for 6-7 minutes per side.",
+                "Roast vegetables for 20 minutes and serve alongside chicken.",
+            ],
+            image_url: null,
             benefit: "Lean protein and vitamin-rich vegetables for cell repair",
             meal_type: "dinner",
             segment: "General",

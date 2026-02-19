@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { saveDailyPlan, saveMeal, saveExercise, saveArticle, linkExercisesToDailyPlan, getRecentContentHistory } from "@/lib/supabase";
-import { generateDailyContent, ExerciseCategory } from "@/lib/openrouter";
+import { saveDailyPlan, saveMeal, saveExercise, saveArticle, linkExercisesToDailyPlan, getRecentContentHistory, uploadMealImage } from "@/lib/supabase";
+import { generateDailyContent, generateMealImage, ExerciseCategory } from "@/lib/openrouter";
 
 // This endpoint generates daily content and stores it in Supabase
 // Should be triggered at 12:00am GMT via Vercel Cron or external scheduler
@@ -30,11 +30,28 @@ export async function POST(request: NextRequest) {
             );
         }
 
+        // Generate meal images in parallel (non-blocking: failures return null)
+        const [breakfastImg, lunchImg, dinnerImg] = await Promise.all([
+            generateMealImage(content.breakfast.name, content.breakfast.ingredients),
+            generateMealImage(content.lunch.name, content.lunch.ingredients),
+            generateMealImage(content.dinner.name, content.dinner.ingredients),
+        ]);
+
+        // Upload images to Supabase Storage in parallel
+        const timestamp = Date.now();
+        const [breakfastImgUrl, lunchImgUrl, dinnerImgUrl] = await Promise.all([
+            breakfastImg ? uploadMealImage(breakfastImg, `${today}-breakfast-${timestamp}.png`) : null,
+            lunchImg ? uploadMealImage(lunchImg, `${today}-lunch-${timestamp}.png`) : null,
+            dinnerImg ? uploadMealImage(dinnerImg, `${today}-dinner-${timestamp}.png`) : null,
+        ]);
+
         // Save meals, exercises, and article in parallel
         const [breakfast, lunch, dinner, savedExercises, article] = await Promise.all([
             saveMeal({
                 name: content.breakfast.name,
                 ingredients: content.breakfast.ingredients,
+                preparation_steps: content.breakfast.preparation_steps,
+                image_url: breakfastImgUrl,
                 benefit: content.breakfast.benefit,
                 meal_type: "breakfast",
                 segment,
@@ -42,6 +59,8 @@ export async function POST(request: NextRequest) {
             saveMeal({
                 name: content.lunch.name,
                 ingredients: content.lunch.ingredients,
+                preparation_steps: content.lunch.preparation_steps,
+                image_url: lunchImgUrl,
                 benefit: content.lunch.benefit,
                 meal_type: "lunch",
                 segment,
@@ -49,6 +68,8 @@ export async function POST(request: NextRequest) {
             saveMeal({
                 name: content.dinner.name,
                 ingredients: content.dinner.ingredients,
+                preparation_steps: content.dinner.preparation_steps,
+                image_url: dinnerImgUrl,
                 benefit: content.dinner.benefit,
                 meal_type: "dinner",
                 segment,

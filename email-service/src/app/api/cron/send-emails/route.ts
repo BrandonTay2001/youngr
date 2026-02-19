@@ -44,6 +44,8 @@ export async function POST(request: NextRequest) {
             lunch: {
                 name: dailyPlan.lunch?.name || "Healthy Lunch",
                 ingredients: dailyPlan.lunch?.ingredients || [],
+                preparation_steps: dailyPlan.lunch?.preparation_steps || [],
+                image_url: dailyPlan.lunch?.image_url || undefined,
                 benefit: dailyPlan.lunch?.benefit || "",
             },
             exercise: {
@@ -53,6 +55,10 @@ export async function POST(request: NextRequest) {
             },
             skincareTip: dailyPlan.skincare_tip || "",
             supplementTip: dailyPlan.supplement_tip || "",
+            brainGame: {
+                name: brainTeaser?.name || "Today's Brain Challenge",
+                description: brainTeaser?.description || "Ready to keep those neurons firing?",
+            },
             brainTeaserUrl: brainTeaser?.url || `${baseUrl}/brain-games`,
             dashboardUrl: `${baseUrl}/dashboard`,
         };

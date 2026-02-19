@@ -27,6 +27,8 @@ interface DailyEmailProps {
     lunch?: {
         name: string;
         ingredients: string[];
+        preparation_steps?: string[];
+        image_url?: string;
         benefit: string;
     };
     exercise?: {
@@ -36,6 +38,10 @@ interface DailyEmailProps {
     };
     skincareTip?: string;
     supplementTip?: string;
+    brainGame?: {
+        name: string;
+        description: string;
+    };
     brainTeaserUrl?: string;
     dashboardUrl?: string;
 }
@@ -53,6 +59,13 @@ export const DailyEmail = ({
     lunch = {
         name: "Mediterranean Salmon Bowl",
         ingredients: ["Wild salmon", "Quinoa", "Avocado", "Cherry tomatoes", "Olive oil", "Lemon"],
+        preparation_steps: [
+            "Cook quinoa according to package directions and let cool.",
+            "Dice avocado and halve cherry tomatoes.",
+            "Sear salmon fillet for 3-4 minutes per side.",
+            "Assemble bowl and drizzle with olive oil and lemon.",
+        ],
+        image_url: undefined,
         benefit: "Rich in omega-3s for glowing skin and brain health",
     },
     exercise = {
@@ -62,6 +75,10 @@ export const DailyEmail = ({
     },
     skincareTip = "Apply your vitamin C serum before sunscreen in the morning for maximum antioxidant protection against UV damage.",
     supplementTip = "Take your collagen supplement with vitamin C to enhance absorption — the perfect morning combo!",
+    brainGame = {
+        name: "Word Scramble",
+        description: "Unscramble these wellness-related words to keep your mind sharp!",
+    },
     brainTeaserUrl = `${baseUrl}/brain-games`,
     dashboardUrl = `${baseUrl}/dashboard`,
 }: DailyEmailProps) => {
@@ -92,9 +109,9 @@ export const DailyEmail = ({
 
                     {/* Greeting */}
                     <Section style={greetingSection}>
-                        <Text style={greetingLabel}>YOUR MORNING RITUAL</Text>
+                        <Text style={greetingLabel}>YOUR DAILY RITUAL</Text>
                         <Heading style={greetingHeading}>
-                            Good morning, {userName}!
+                            Hey there, {userName}!
                         </Heading>
                         <Text style={greetingText}>
                             Here is your personalized wellness plan for today
@@ -124,6 +141,15 @@ export const DailyEmail = ({
                         <Section style={badge}>
                             <Text style={badgeText}>🥗  LUNCH IDEA</Text>
                         </Section>
+                        {lunch.image_url && (
+                            <Img
+                                src={lunch.image_url}
+                                alt={lunch.name}
+                                width="480"
+                                height="auto"
+                                style={mealImage}
+                            />
+                        )}
                         <Heading as="h2" style={sectionHeading}>
                             {lunch.name}
                         </Heading>
@@ -133,6 +159,16 @@ export const DailyEmail = ({
                                 {lunch.ingredients.join("  ·  ")}
                             </Text>
                         </Section>
+                        {lunch.preparation_steps && lunch.preparation_steps.length > 0 && (
+                            <Section style={prepCard}>
+                                <Text style={prepLabel}>HOW TO PREPARE</Text>
+                                {lunch.preparation_steps.map((step, index) => (
+                                    <Text key={index} style={prepStep}>
+                                        <span style={prepStepNumber}>{index + 1}.</span> {step}
+                                    </Text>
+                                ))}
+                            </Section>
+                        )}
                         <Section style={benefitBanner}>
                             <Text style={benefitText}>
                                 ✓ {lunch.benefit}
@@ -147,7 +183,7 @@ export const DailyEmail = ({
                         <Row>
                             <Column>
                                 <Section style={badge}>
-                                    <Text style={badgeText}>🧘  MOVEMENT</Text>
+                                    <Text style={badgeText}>🧘  MOVEMENT IDEA</Text>
                                 </Section>
                             </Column>
                             <Column style={{ textAlign: "right", verticalAlign: "middle" }}>
@@ -188,13 +224,13 @@ export const DailyEmail = ({
                     <Section style={brainSection}>
                         <Text style={brainLabel}>🧠  KEEP YOUR MIND SHARP</Text>
                         <Heading as="h2" style={brainHeading}>
-                            Today's Brain Challenge
+                            Today&apos;s Brain Challenge - {brainGame.name}
                         </Heading>
                         <Text style={brainText}>
-                            Ready to keep those neurons firing?
+                            {brainGame.description}
                         </Text>
                         <Button href={brainTeaserUrl} style={secondaryButton}>
-                            Play Brain Game →
+                            Play Now →
                         </Button>
                     </Section>
 
@@ -360,6 +396,14 @@ const ingredientCard: React.CSSProperties = {
     marginBottom: "12px",
 };
 
+// Meal image
+const mealImage: React.CSSProperties = {
+    width: "100%",
+    height: "auto",
+    borderRadius: "12px",
+    marginBottom: "16px",
+};
+
 const ingredientLabel: React.CSSProperties = {
     color: "#9CA3AF",
     fontSize: "10px",
@@ -389,6 +433,36 @@ const benefitText: React.CSSProperties = {
     fontWeight: 500,
     lineHeight: "1.4",
     margin: "0",
+};
+
+// Preparation steps
+const prepCard: React.CSSProperties = {
+    backgroundColor: "#FFF8F5",
+    borderRadius: "12px",
+    padding: "16px 20px",
+    marginBottom: "12px",
+    border: "1px solid #FFE4DE",
+};
+
+const prepLabel: React.CSSProperties = {
+    color: "#D4A574",
+    fontSize: "10px",
+    fontWeight: 700,
+    letterSpacing: "1.5px",
+    textTransform: "uppercase",
+    margin: "0 0 10px",
+};
+
+const prepStep: React.CSSProperties = {
+    color: "#374151",
+    fontSize: "14px",
+    lineHeight: "1.6",
+    margin: "0 0 6px",
+};
+
+const prepStepNumber: React.CSSProperties = {
+    color: "#E8857A",
+    fontWeight: 700,
 };
 
 // Duration badge
